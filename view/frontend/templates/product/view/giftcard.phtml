@@ -1,0 +1,228 @@
+<?php
+/**
+ * Copyright © Mage2Expert. All rights reserved.
+ *
+ * Hyvä gift card fields inside the product add-to-cart form.
+ * Amount picker (predefined swatches or open amount) is an Alpine component
+ * that keeps the hidden base-currency "giftcard_amount" input in sync and
+ * updates Hyvä's product price box.
+ *
+ * @var \Mage2Expert\GiftCard\Block\Product\View\GiftCard $block
+ * @var \Magento\Framework\Escaper $escaper
+ * @var \Hyva\Theme\ViewModel\HyvaCsp $hyvaCsp
+ */
+declare(strict_types=1);
+
+use Mage2Expert\GiftCard\Model\Config\Source\AmountType;
+
+$isPredefined = ($block->getAmountType() === AmountType::TYPE_FIXED);
+$amounts      = $block->getAmounts();
+$minAmount    = $block->getMinAmount();
+$maxAmount    = $block->getMaxAmount();
+$allowMessage = $block->isMessageAllowed();
+$maxMsgLen    = $block->getMessageMaxLength();
+$firstAmount  = !empty($amounts) ? $amounts[0] : 0;
+$productId    = (int) $block->getProduct()->getId();
+$minDisplay   = $minAmount > 0 ? $block->convertAmount($minAmount) : 0;
+$maxDisplay   = $maxAmount > 0 ? $block->convertAmount($maxAmount) : 0;
+$hasLimits    = $minAmount > 0 || $maxAmount > 0;
+
+$labelClass  = 'block mb-1 font-medium';
+$swatchClass = 'gc-swatch btn btn-secondary min-w-20 justify-center '
+    . 'aria-checked:bg-primary aria-checked:text-white aria-checked:border-primary';
+?>
+<fieldset class="mage2expert-giftcard-fieldset mb-6 space-y-4"
+          x-data="mage2expertGiftCardAmount"
+          data-product-id="<?= (int) $productId ?>"
+          data-currency-rate="<?= $escaper->escapeHtmlAttr((float) $block->convertAmount(1.0)) ?>">
+    <legend class="text-xl font-semibold mb-2"><?= $escaper->escapeHtml(__('Gift Card Details')) ?></legend>
+
+    <div class="field giftcard-amount required">
+        <?php if ($isPredefined): ?>
+            <span class="<?= $escaper->escapeHtmlAttr($labelClass) ?>" id="giftcard-amount-label">
+                <?= $escaper->escapeHtml(__('Gift Card Amount')) ?>
+            </span>
+            <input type="hidden"
+                   id="giftcard-amount-input"
+                   name="giftcard_amount"
+                   x-ref="baseInput"
+                   value="<?= $escaper->escapeHtmlAttr($firstAmount) ?>">
+            <div class="gc-swatches flex flex-wrap gap-2" role="radiogroup"
+                 aria-labelledby="giftcard-amount-label">
+                <?php foreach ($amounts as $i => $amount): ?>
+                    <button type="button"
+                            class="<?= $escaper->escapeHtmlAttr($swatchClass) ?>"
+                            role="radio"
+                            aria-checked="<?= $i === 0 ? 'true' : 'false' ?>"
+                            data-amount="<?= $escaper->escapeHtmlAttr($amount) ?>"
+                            data-display-amount="<?= $escaper->escapeHtmlAttr($block->convertAmount($amount)) ?>"
+                            x-on:click="selectSwatch"
+                            x-on:keydown.arrow-right.prevent="nextSwatch"
+                            x-on:keydown.arrow-down.prevent="nextSwatch"
+                            x-on:keydown.arrow-left.prevent="prevSwatch"
+                            x-on:keydown.arrow-up.prevent="prevSwatch"
+                            tabindex="<?= $i === 0 ? '0' : '-1' ?>">
+                        <?= $escaper->escapeHtml($block->formatAmount($amount)) ?>
+                    </button>
+                <?php endforeach; ?>
+            </div>
+        <?php else: ?>
+            <label class="<?= $escaper->escapeHtmlAttr($labelClass) ?>" for="giftcard-amount-input">
+                <?= $escaper->escapeHtml(__('Gift Card Amount')) ?>
+            </label>
+            <input type="hidden" id="giftcard-amount-base" name="giftcard_amount" x-ref="baseInput" value="0">
+            <input type="number"
+                   id="giftcard-amount-input"
+                   class="gc-open-amount form-input w-full"
+                   x-on:input="updateOpenAmount"
+                   placeholder="<?= $escaper->escapeHtmlAttr(__('Enter amount')) ?>"
+                   <?php if ($minDisplay > 0): ?>min="<?= $escaper->escapeHtmlAttr($minDisplay) ?>"<?php endif; ?>
+                   <?php if ($maxDisplay > 0): ?>max="<?= $escaper->escapeHtmlAttr($maxDisplay) ?>"<?php endif; ?>
+                   step="0.01"
+                   required
+                   <?php if ($hasLimits): ?>aria-describedby="giftcard-amount-note"<?php endif; ?>>
+            <?php if ($hasLimits): ?>
+                <p class="mt-1 text-sm text-fg-secondary" id="giftcard-amount-note">
+                    <?php if ($minAmount > 0 && $maxAmount > 0): ?>
+                        <?= $escaper->escapeHtml(__(
+                            'Enter an amount between %1 and %2.',
+                            $block->formatAmount($minAmount),
+                            $block->formatAmount($maxAmount)
+                        )) ?>
+                    <?php elseif ($minAmount > 0): ?>
+                        <?= $escaper->escapeHtml(__('Minimum amount: %1', $block->formatAmount($minAmount))) ?>
+                    <?php else: ?>
+                        <?= $escaper->escapeHtml(__('Maximum amount: %1', $block->formatAmount($maxAmount))) ?>
+                    <?php endif; ?>
+                </p>
+            <?php endif; ?>
+        <?php endif; ?>
+    </div>
+
+    <div class="grid sm:grid-cols-2 gap-4">
+        <div class="field giftcard-sender-name required">
+            <label class="<?= $escaper->escapeHtmlAttr($labelClass) ?>" for="giftcard-sender-name">
+                <?= $escaper->escapeHtml(__('Your Name')) ?>
+            </label>
+            <input type="text" id="giftcard-sender-name" name="giftcard_sender_name"
+                   class="form-input w-full" required autocomplete="name">
+        </div>
+        <div class="field giftcard-sender-email">
+            <label class="<?= $escaper->escapeHtmlAttr($labelClass) ?>" for="giftcard-sender-email">
+                <?= $escaper->escapeHtml(__('Your Email')) ?>
+                <span class="font-normal text-fg-secondary"><?= $escaper->escapeHtml(__('(optional)')) ?></span>
+            </label>
+            <input type="email" id="giftcard-sender-email" name="giftcard_sender_email"
+                   class="form-input w-full" autocomplete="email">
+        </div>
+        <div class="field giftcard-recipient-name required">
+            <label class="<?= $escaper->escapeHtmlAttr($labelClass) ?>" for="giftcard-recipient-name">
+                <?= $escaper->escapeHtml(__('Recipient Name')) ?>
+            </label>
+            <input type="text" id="giftcard-recipient-name" name="giftcard_recipient_name"
+                   class="form-input w-full" required autocomplete="off">
+        </div>
+        <div class="field giftcard-recipient-email required">
+            <label class="<?= $escaper->escapeHtmlAttr($labelClass) ?>" for="giftcard-recipient-email">
+                <?= $escaper->escapeHtml(__('Recipient Email')) ?>
+            </label>
+            <input type="email" id="giftcard-recipient-email" name="giftcard_recipient_email"
+                   class="form-input w-full" required autocomplete="off">
+        </div>
+    </div>
+
+    <?php if ($allowMessage): ?>
+        <div class="field giftcard-message">
+            <label class="<?= $escaper->escapeHtmlAttr($labelClass) ?>" for="giftcard-message">
+                <?= $escaper->escapeHtml(__('Personal Message')) ?>
+                <span class="font-normal text-fg-secondary"><?= $escaper->escapeHtml(__('(optional)')) ?></span>
+            </label>
+            <textarea id="giftcard-message" name="giftcard_message" class="form-input w-full" rows="4"
+                <?php if ($maxMsgLen > 0): ?>
+                    maxlength="<?= (int) $maxMsgLen ?>" aria-describedby="giftcard-message-note"
+                <?php endif; ?>></textarea>
+            <?php if ($maxMsgLen > 0): ?>
+                <p class="mt-1 text-sm text-fg-secondary" id="giftcard-message-note">
+                    <?= $escaper->escapeHtml(__('Maximum %1 characters.', $maxMsgLen)) ?>
+                </p>
+            <?php endif; ?>
+        </div>
+    <?php endif; ?>
+</fieldset>
+<script>
+    function mage2expertGiftCardAmountInit() {
+        Alpine.data('mage2expertGiftCardAmount', () => ({
+            init() {
+                const first = this.$root.querySelector('.gc-swatch[aria-checked="true"]');
+                if (first) {
+                    this.$nextTick(() => this.applySwatch(first, false));
+                }
+                window.addEventListener('pageshow', (event) => {
+                    if (event.persisted) {
+                        this.reset();
+                    }
+                });
+            },
+            updatePrice(displayAmount) {
+                if (!(displayAmount > 0)) {
+                    return;
+                }
+                const price = {amount: displayAmount, adjustments: []};
+                window.dispatchEvent(new CustomEvent('update-prices-' + this.$root.dataset.productId, {
+                    detail: {
+                        finalPrice: price, basePrice: price, oldPrice: price, baseOldPrice: price, tierPrices: []
+                    }
+                }));
+            },
+            applySwatch(swatch, focus) {
+                this.$root.querySelectorAll('.gc-swatch').forEach((el) => {
+                    const selected = el === swatch;
+                    el.setAttribute('aria-checked', selected ? 'true' : 'false');
+                    el.tabIndex = selected ? 0 : -1;
+                });
+                if (focus) {
+                    swatch.focus();
+                }
+                this.$refs.baseInput.value = parseFloat(swatch.dataset.amount);
+                this.updatePrice(parseFloat(swatch.dataset.displayAmount || swatch.dataset.amount));
+            },
+            selectSwatch() {
+                this.applySwatch(this.$el, false);
+            },
+            moveSwatch(step) {
+                const swatches = Array.from(this.$root.querySelectorAll('.gc-swatch'));
+                const index = swatches.indexOf(this.$el);
+                this.applySwatch(swatches[(index + step + swatches.length) % swatches.length], true);
+            },
+            nextSwatch() {
+                this.moveSwatch(1);
+            },
+            prevSwatch() {
+                this.moveSwatch(-1);
+            },
+            updateOpenAmount() {
+                const displayAmount = parseFloat(this.$el.value);
+                if (isNaN(displayAmount) || displayAmount <= 0) {
+                    this.$refs.baseInput.value = 0;
+                    return;
+                }
+                const rate = parseFloat(this.$root.dataset.currencyRate) || 1;
+                this.$refs.baseInput.value = parseFloat((displayAmount / rate).toFixed(4));
+                this.updatePrice(displayAmount);
+            },
+            reset() {
+                this.$root.querySelectorAll('input:not([type="hidden"]), textarea').forEach((el) => {
+                    el.value = '';
+                });
+                const first = this.$root.querySelector('.gc-swatch');
+                if (first) {
+                    this.applySwatch(first, false);
+                } else {
+                    this.$refs.baseInput.value = 0;
+                }
+            }
+        }));
+    }
+    window.addEventListener('alpine:init', mage2expertGiftCardAmountInit, {once: true});
+</script>
+<?php $hyvaCsp->registerInlineScript() ?>

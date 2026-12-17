@@ -1,0 +1,92 @@
+<?php
+/**
+ * Copyright © Mage2Expert. All rights reserved.
+ *
+ * Hyvä "Apply Gift Card" block for the cart summary. Plain form posts to the
+ * base module's cart controllers; <details> gives the collapsible without JS.
+ *
+ * @var \Mage2Expert\GiftCard\Block\Cart\GiftCard $block
+ * @var \Magento\Framework\Escaper $escaper
+ * @var \Hyva\Theme\Model\ViewModelRegistry $viewModels
+ */
+declare(strict_types=1);
+
+use Hyva\Theme\ViewModel\LucideIcons;
+
+if (!$block->isEnabled() || $block->isCartEmpty()) {
+    return;
+}
+
+/** @var LucideIcons $icons */
+$icons = $viewModels->require(LucideIcons::class);
+
+$appliedCards = $block->getAppliedCards();
+$hasApplied = !empty($appliedCards);
+?>
+<details class="mage2expert-giftcard-block group" id="block-giftcard"<?= $hasApplied ? ' open' : '' ?>>
+    <summary class="list-none flex justify-between items-center gap-2 py-2 font-semibold cursor-pointer">
+        <span class="inline-flex items-center gap-2">
+            <?= $icons->giftHtml('text-primary', 20, 20, ['aria-hidden' => 'true']) ?>
+            <span id="block-giftcard-heading"><?= $escaper->escapeHtml(__('Apply Gift Card')) ?></span>
+        </span>
+        <?= $icons->chevronDownHtml('transform group-open:rotate-180', 20, 20, ['aria-hidden' => 'true']) ?>
+    </summary>
+
+    <div class="mt-2 mb-4 space-y-3" aria-labelledby="block-giftcard-heading">
+        <?php if ($hasApplied): ?>
+            <ul class="giftcard-applied-list space-y-2">
+                <?php foreach ($appliedCards as $card): ?>
+                    <?php $removeLabel = __('Remove gift card %1', $card['code']); ?>
+                    <li class="giftcard-applied-row flex flex-wrap items-center justify-between gap-2 p-3
+                               text-sm border border-gray-300 rounded-md">
+                        <div class="flex flex-col gap-0.5">
+                            <span class="giftcard-applied-code font-mono font-semibold">
+                                <?= $escaper->escapeHtml($card['code']) ?>
+                            </span>
+                            <span class="giftcard-applied-used">
+                                <?= $escaper->escapeHtml(__('Discount:')) ?>
+                                <?= /* @noEscape */ $card['used'] ?>
+                            </span>
+                            <?php if ($block->showBalance()): ?>
+                                <span class="giftcard-applied-balance text-fg-secondary">
+                                    <?= $escaper->escapeHtml(__('Remaining balance:')) ?>
+                                    <?= /* @noEscape */ $card['remaining'] ?>
+                                </span>
+                            <?php endif; ?>
+                        </div>
+                        <form action="<?= $escaper->escapeUrl($block->getRemoveUrl()) ?>"
+                              method="post"
+                              class="giftcard-remove-form">
+                            <?= $block->getBlockHtml('formkey') ?>
+                            <input type="hidden" name="giftcard_code"
+                                   value="<?= $escaper->escapeHtmlAttr($card['code']) ?>">
+                            <button type="submit" class="btn btn-secondary btn-sm"
+                                    aria-label="<?= $escaper->escapeHtmlAttr($removeLabel) ?>">
+                                <?= $icons->trash2Html('', 16, 16, ['aria-hidden' => 'true']) ?>
+                                <span><?= $escaper->escapeHtml(__('Remove')) ?></span>
+                            </button>
+                        </form>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        <?php endif; ?>
+
+        <form action="<?= $escaper->escapeUrl($block->getApplyUrl()) ?>"
+              method="post"
+              id="giftcard-code-form"
+              class="space-y-2">
+            <?= $block->getBlockHtml('formkey') ?>
+            <label for="giftcard-code" class="sr-only"><?= $escaper->escapeHtml(__('Gift Card Code')) ?></label>
+            <input type="text"
+                   id="giftcard-code"
+                   name="giftcard_code"
+                   class="form-input w-full"
+                   required
+                   autocomplete="off"
+                   placeholder="<?= $escaper->escapeHtmlAttr(__('Gift Card Code')) ?>">
+            <button type="submit" class="btn btn-secondary w-full">
+                <?= $escaper->escapeHtml(__('Apply Gift Card')) ?>
+            </button>
+        </form>
+    </div>
+</details>

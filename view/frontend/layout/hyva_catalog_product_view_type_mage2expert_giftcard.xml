@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Copyright © Mage2Expert. All rights reserved.
+ */
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <!-- Hyvä has no product.info.form.content container: render the gift card fields inside the add-to-cart form -->
+        <referenceBlock name="product.info.form">
+            <block class="Mage2Expert\GiftCard\Block\Product\View\GiftCard"
+                   name="mage2expert.giftcard.product.view.hyva"
+                   template="Mage2Expert_GiftCard::product/view/giftcard.phtml"
+                   before="-"/>
+        </referenceBlock>
+    </body>
+</page>

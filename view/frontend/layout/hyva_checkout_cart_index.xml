@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Copyright © Mage2Expert. All rights reserved.
+ */
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <!-- Place "Apply Gift Card" right after Hyvä's discount code form -->
+        <move element="mage2expert.giftcard.cart" destination="cart.discount" after="checkout.cart.coupon"/>
+
+        <!-- Gift card row in Hyvä's Alpine cart totals -->
+        <referenceBlock name="checkout.cart.totals">
+            <block class="Magento\Framework\View\Element\Template"
+                   name="mage2expert.giftcard.cart.totals"
+                   template="Mage2Expert_HyvaCompatGiftCard::hyva/cart/totals/giftcard.phtml"/>
+        </referenceBlock>
+    </body>
+</page>

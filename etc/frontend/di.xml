@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Copyright © Mage2Expert. All rights reserved.
+ */
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <!-- On Hyvä store views, templates in this module replace Mage2Expert_GiftCard's templates -->
+    <type name="Hyva\CompatModuleFallback\Model\CompatModuleRegistry">
+        <arguments>
+            <argument name="compatModules" xsi:type="array">
+                <item name="mage2expert-gift-card" xsi:type="array">
+                    <item name="original_module" xsi:type="string">Mage2Expert_GiftCard</item>
+                    <item name="compat_module" xsi:type="string">Mage2Expert_HyvaCompatGiftCard</item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Hyva\Theme\ViewModel\StoreConfig">
+        <plugin name="mage2expert_hyva_giftcard_total_sort"
+                type="Mage2Expert\HyvaCompatGiftCard\Plugin\GiftCardTotalSortOrder"/>
+    </type>
+</config>
